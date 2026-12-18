@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import guard,scan with context %}
+{% block title %}Register player{% endblock %}
+{% block body %}
+<div class="narrow"><h1>Register player</h1>
+<form method="post" class="stack">{{ guard() }}
+{{ scan(value=values.get('code',''), autofocus=not values.get('code')) }}
+<label>Player name<input name="name" maxlength="120" value="{{ values.get('name','') }}" required autocomplete="off" {% if values.get('code') and not values.get('name') %}autofocus{% endif %}></label>
+{% if duplicate %}<label class="check"><input type="checkbox" name="override">This is a different player with the same name.</label>{% endif %}
+<button>Register and activate card</button>
+</form></div>
+{% endblock %}

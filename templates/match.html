@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import guard,placeholder with context %}
+{% block title %}Match #{{ match.id }}{% endblock %}
+{% block body %}
+<h1>{{ game.name }} <span class="muted">#{{ match.id }}</span></h1>
+<p>{{ match.status|title }} · {{ match.event_day|title }} · {{ 'PvP' if match.mode=='pvp' else 'Versus house' }} · Fee PKR {{ match.fee_snapshot }} · Reward {{ match.reward_snapshot }} tokens per winner {{ placeholder(game) }}</p>
+<div class="table-wrap"><table><thead><tr><th>Player</th><th>Current payment</th><th>Result</th></tr></thead><tbody>
+{% for player in roster %}<tr><td><a href="{{ url_for('player',player_id=player.id) }}">{{ player.name }}</a></td><td>{% for payment in payments if payment.player_id==player.id %}PKR {{ payment.amount_pkr }} · {{ payment.method|title }}{% else %}—{% endfor %}</td><td>{{ 'Winner' if player.is_winner and match.status=='completed' else '—' }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if match.status=='completed' %}<p>Recorded outcome · {{ {'winners':'Player wins','draw':'Draw','house':'House wins'}[match.outcome] }}</p>{% endif %}
+{% if match.status!='cancelled' %}
+<div class="split">
+<section><h2>{{ 'Record result' if match.status=='open' else 'Correct result' }}</h2>
+<form method="post" action="{{ url_for('match_change', match_id=match.id,action='finish' if match.status=='open' else 'correct') }}" class="stack" data-confirm="Confirm this result and apply the token changes?">{{ guard() }}
+<label>Outcome<select name="outcome"><option value="winners">Player wins</option><option value="draw" {% if match.outcome=='draw' %}selected{% endif %}>Draw</option>{% if match.mode=='house' %}<option value="house" {% if match.outcome=='house' %}selected{% endif %}>House wins</option>{% endif %}</select></label>
+<fieldset><legend>Winning players</legend>{% for player in roster %}<label class="check"><input type="checkbox" name="winner" value="{{ player.id }}" {% if player.is_winner %}checked{% endif %}>{{ player.name }}</label>{% endfor %}</fieldset>
+{% if match.status=='completed' %}<label>Negative-balance override reason (optional)<input name="override_reason" maxlength="120"></label><a href="{{ url_for('history',entity='redemption') }}">Find a prize claim to undo</a>{% endif %}
+<button>{{ 'Save result' if match.status=='open' else 'Apply correction' }}</button>
+</form></section>
+<section><details><summary>{{ 'Cancel match and refund players' if match.status=='open' else 'Void completed match' }}</summary>
+<form method="post" action="{{ url_for('match_change',match_id=match.id,action='void') }}" class="stack" data-confirm="{{ 'Cancel this match and record all refunds?' if match.status=='open' else 'Void this match and reverse awards and selected payments?' }}">{{ guard() }}
+{% if match.status=='completed' %}<fieldset><legend>Refund these players</legend>{% for player in roster %}<label class="check"><input type="checkbox" name="refund" value="{{ player.id }}" checked>{{ player.name }}</label>{% endfor %}</fieldset>
+<label>Negative-balance override reason (optional)<input name="override_reason" maxlength="120"></label><a href="{{ url_for('history',entity='redemption') }}">Find a prize claim to undo</a>{% else %}<p>Cancellation records refunds for all active payments.</p>{% endif %}
+<button class="danger">{{ 'Cancel and refund' if match.status=='open' else 'Void match' }}</button>
+</form></details></section></div>
+{% endif %}
+{% if match.status!='open' %}<p><a class="button secondary" href="{{ url_for('new_match',rematch=match.id) }}">Set up rematch</a></p>{% endif %}
+{% endblock %}

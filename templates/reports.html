@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import placeholder with context %}
+{% block title %}Reports{% endblock %}
+{% block body %}
+<h1>Reports</h1>
+<h2>Money and tokens</h2>
+<div class="table-wrap"><table><thead><tr><th>Day</th><th>Cash (PKR)</th><th>Transfers (PKR)</th><th>Refunds (PKR)</th><th>Net (PKR)</th><th>Issued</th><th>Spent on prizes</th><th>Outstanding</th></tr></thead><tbody>
+{% for label,money,tokens,outstanding,games in summaries %}<tr><th scope="row">{{ label }}</th><td>{{ money.cash }}</td><td>{{ money.transfers }}</td><td>{{ money.refunds }}</td><td>{{ money.net }}</td><td>{{ tokens.issued }}</td><td>{{ tokens.redeemed }}</td><td>{{ outstanding }}</td></tr>{% endfor %}
+</tbody></table></div>
+<h2>Matches by game</h2>
+{% for label,money,tokens,outstanding,games in summaries %}
+<h3>{{ label }}</h3>
+{% if games %}<div class="table-wrap"><table><thead><tr><th>Game</th><th>Total</th><th>Open</th><th>Completed</th><th>Cancelled / voided</th></tr></thead><tbody>
+{% for game in games %}<tr><td>{{ game.name }}</td><td>{{ game.total }}</td><td>{{ game.open }}</td><td>{{ game.completed }}</td><td>{{ game.cancelled }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">No matches recorded.</p>{% endif %}
+{% endfor %}
+<h2>Current prize stock</h2><div class="table-wrap"><table><thead><tr><th>Prize</th><th>Stock</th><th>Day</th><th>Visibility</th></tr></thead><tbody>
+{% for prize in prizes %}<tr><td>{{ prize.name }} {{ placeholder(prize) }}</td><td>{{ prize.stock }}</td><td>{{ prize.available_day|title }}</td><td>{{ 'Visible' if prize.visible else 'Hidden' }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import guard,scan,method,game_icon,placeholder with context %}
+{% block title %}Rentals{% endblock %}
+{% block body %}
+<div class="section-heading"><h1>Rentals</h1><a class="button secondary" href="{{ url_for('admin', section='rentals', _anchor='rental-catalog') }}">Manage rental catalog</a></div>
+<section class="rental-entry">
+<h2>Record a rental</h2>
+{% if not games %}<p class="muted">No visible rentals in the catalog. Enter an item name and price below.</p>{% endif %}
+<form method="post" class="stack" id="rental-form">{{ guard() }}
+{% if games %}
+<fieldset class="game-picker" id="rental-picker"><legend>Choose an item</legend>
+<div class="rental-grid">
+{% for game in games %}
+<label class="game-option">
+<input type="radio" name="game" value="{{ game.id }}" data-fee="{{ game.fee_pkr }}" {% if form.get('game')==game.id|string %}checked{% endif %} required>
+<span class="game-tile">{{ game_icon(game.icon) }}<span class="game-title">{{ game.name }}</span><span class="game-price">PKR {{ game.fee_pkr }}</span>{{ placeholder(game) }}</span>
+</label>
+{% endfor %}
+<label class="game-option">
+<input type="radio" name="game" value="custom" {% if form.get('game')=='custom' %}checked{% endif %} required>
+<span class="game-tile">{{ game_icon('rental') }}<span class="game-title">Other item</span><span class="game-price">One-off rental</span></span>
+</label>
+</div></fieldset>
+{% else %}<input type="hidden" name="game" value="custom">{% endif %}
+<label data-custom-item>Item name<input name="item_name" value="{{ form.get('item_name','') }}" maxlength="120" {% if not games %}required{% endif %}></label>
+<div class="line"><label>Amount (PKR)<input name="amount" type="number" min="0" max="1000000000" value="{{ form.get('amount','') }}" {% if not games %}required{% endif %}></label>
+<label>Payment method{{ method(form.get('method','cash')) }}</label></div>
+{{ scan(value=code,required=false,label='Player card (optional)') }}
+<button>Record rental payment</button></form>
+</section>
+<h2>Recorded rentals</h2>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Player</th><th>Day</th><th>Payment</th><th>Action</th></tr></thead><tbody>
+{% for row in recorded %}
+<tr id="rental-{{ row.id }}"><td>{{ row.item_name }} #{{ row.id }}</td><td>{{ row.name or 'Guest' }}</td><td>{{ row.event_day|title }}</td><td>{% for payment in payments[row.id] %}PKR {{ payment.amount_pkr }} · {{ payment.method|title }}{% else %}Refunded{% endfor %}</td><td>
+{% if payments[row.id] %}<form method="post" action="{{ url_for('rental_refund',item=row.id) }}" data-confirm="Record a refund for this rental payment?">{{ guard() }}<button class="danger">Refund</button></form>{% endif %}
+</td></tr>{% else %}<tr><td colspan="5">No rentals recorded.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

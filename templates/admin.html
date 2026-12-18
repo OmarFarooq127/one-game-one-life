@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import guard,scan,placeholder,game_icon,prize_icon with context %}
+{% macro game_form(game) %}
+<form method="post" action="{{ url_for('admin_change',action='game') }}" class="stack catalog-form" data-confirm="{{ 'Are you sure you want to save these catalog changes?' if game.id else 'Are you sure you want to add this item?' }}">{{ guard() }}
+{% if game.id %}
+<input type="hidden" name="id" value="{{ game.id }}"><input type="hidden" name="type" value="{{ game.type }}">
+{% if game.visible %}<input type="hidden" name="visible" value="1">{% endif %}
+{% else %}
+<label for="new-item-type">Item type</label>
+<select name="type" id="new-item-type"><option value="match">Match game</option><option value="rental">Rental item</option></select>
+<input type="hidden" name="visible" value="1">
+{% endif %}
+<div class="line"><label>Item name<input name="name" value="{{ game.name }}" required maxlength="120"></label>
+<label>Price (PKR)<input type="number" name="fee" value="{{ game.fee_pkr }}" min="0" max="1000000000" required></label></div>
+<fieldset class="icon-picker"><legend>Choose an icon</legend><div class="icon-options">
+{% for icon,label in icons.items() %}<label class="game-option"><input type="radio" name="icon" value="{{ icon }}" {% if icon==game.icon %}checked{% endif %} required><span class="icon-tile">{{ game_icon(icon) }}{{ label }}</span></label>{% endfor %}
+</div></fieldset>
+{% if not game.id or game.type=='match' %}
+<fieldset class="match-fields" data-match-fields><legend>Match rules</legend>
+<div class="line">
+<label>Tokens per winner<input type="number" name="reward" value="{{ game.reward_tokens }}" min="0" max="1000000000" required></label>
+<label>Min. players<input type="number" name="min" value="{{ game.min_players }}" min="1" max="100" required></label>
+<label>Max. players<input type="number" name="max" value="{{ game.max_players }}" min="1" max="100" required></label>
+</div>
+<div class="actions"><label class="check"><input type="checkbox" name="pvp" {% if game.allow_pvp %}checked{% endif %}>Allow PvP</label>
+<label class="check"><input type="checkbox" name="house" {% if game.allow_house %}checked{% endif %}>Allow versus house</label></div>
+</fieldset>
+{% endif %}
+<button>{{ 'Save details' if game.id else 'Add to catalog' }}</button>
+</form>
+{% endmacro %}
+{% macro prize_form(prize) %}
+<form method="post" action="{{ url_for('admin_change',action='prize') }}" class="stack" data-confirm="{{ 'Are you sure you want to save these prize changes?' if prize.id else 'Are you sure you want to add this prize?' }}">{{ guard() }}
+{% if prize.id %}<input type="hidden" name="id" value="{{ prize.id }}">{% endif %}
+<div class="line"><label>Name<input name="name" value="{{ prize.name }}" required maxlength="120"></label>
+<label>Token cost<input type="number" name="cost" value="{{ prize.cost_tokens }}" min="1" required></label>
+<label>Stock<input type="number" name="stock" value="{{ prize.stock }}" min="0" required></label>
+<label>Available day<select name="available">{% for day in ['any','tuesday','friday'] %}<option value="{{ day }}" {% if day==prize.available_day %}selected{% endif %}>{{ day|title }}</option>{% endfor %}</select></label>
+<label class="check"><input type="checkbox" name="visible" {% if prize.visible %}checked{% endif %}>Visible</label></div>
+<button>Save prize</button></form>
+{% endmacro %}
+{% block title %}Admin{% endblock %}
+{% block body %}
+<div class="section-heading"><h1>Admin</h1><form method="post" action="{{ url_for('lock') }}">{{ guard() }}<button class="secondary">Lock Admin</button></form></div>
+<nav class="admin-links" aria-label="Admin sections"><a href="#catalog">Games &amp; rentals</a><a href="#rental-catalog">Rental catalog</a><a href="#prizes">Prizes</a><a href="#event">Event &amp; backup</a><a href="#tools">Cards &amp; tokens</a></nav>
+<section class="admin-section" id="catalog" aria-labelledby="catalog-title">
+<div class="section-heading"><h2 id="catalog-title">Games &amp; rentals</h2></div>
+<details class="new-catalog"><summary>Add a game or rental</summary>
+{{ game_form(dict(name='',icon='gamepad',fee_pkr=100,reward_tokens=3,min_players=1,max_players=6,allow_pvp=true,allow_house=true)) }}
+</details>
+{% for kind,title in [('match','Match games'),('rental','Rental catalog')] %}
+<h3 {% if kind=='rental' %}id="rental-catalog"{% endif %}>{{ title }}</h3>
+<div class="catalog-list">
+{% for game in games if game.type == kind %}
+<article class="catalog-row">
+<div class="catalog-name">{{ game_icon(game.icon) }}<div><h4>{{ game.name }}</h4><span class="catalog-state {{ 'is-live' if game.visible }}">{{ 'Available' if game.visible else 'Suspended' }}</span> {{ placeholder(game) }}</div></div>
+<form method="post" action="{{ url_for('admin_change',action='game-price') }}" class="catalog-price" data-confirm="Are you sure you want to update {{ game.name }}? These changes apply to new bookings.">{{ guard() }}
+<input type="hidden" name="id" value="{{ game.id }}">
+<label>Price (PKR)<input aria-label="{{ game.name }} price in PKR" type="number" name="fee" value="{{ game.fee_pkr }}" min="0" max="1000000000" required></label>
+{% if kind=='match' %}
+<label>Reward<input aria-label="{{ game.name }} reward per winner" type="number" name="reward" value="{{ game.reward_tokens }}" min="0" max="1000000000" required></label>
+<label>Min. players<input aria-label="{{ game.name }} minimum players" type="number" name="min" value="{{ game.min_players }}" min="1" max="100" required></label>
+<label>Max. players<input aria-label="{{ game.name }} maximum players" type="number" name="max" value="{{ game.max_players }}" min="{{ 2 if game.allow_pvp else 1 }}" max="100" required></label>
+{% endif %}
+<button class="secondary">Save {{ 'settings' if kind=='match' else 'price' }}</button>
+</form>
+<form method="post" action="{{ url_for('admin_change',action='game-status') }}" class="catalog-actions">{{ guard() }}
+<input type="hidden" name="id" value="{{ game.id }}">
+{% if game.visible %}<button class="secondary" name="operation" value="suspend" data-confirm="Are you sure you want to suspend {{ game.name }}? Existing records stay accessible.">Suspend</button>
+{% else %}<button class="secondary" name="operation" value="resume" data-confirm="Are you sure you want to resume {{ game.name }}?">Resume</button>{% endif %}
+<button class="danger" name="operation" value="delete" data-confirm="Are you sure you want to delete {{ game.name }} from the catalog? Its existing transactions and matches stay in history.">Delete</button>
+</form>
+<details class="catalog-details"><summary>Edit details<span class="sr-only"> for {{ game.name }}</span></summary>{{ game_form(game) }}</details>
+</article>
+{% else %}<p class="empty">No items in this catalog.</p>{% endfor %}
+</div>
+{% endfor %}
+</section>
+<section class="admin-section" id="prizes" aria-labelledby="prizes-title">
+<h2 id="prizes-title">Prizes</h2>
+<details class="new-catalog"><summary>Add a prize</summary>{{ prize_form(dict(name='',cost_tokens=1,stock=0,available_day='any',visible=true)) }}</details>
+<div class="catalog-list">
+{% for prize in prizes %}
+<article class="catalog-row prize-row">
+<div class="catalog-name">{{ prize_icon(prize) }}<div><h4>{{ prize.name }}</h4><span class="muted">{{ prize.stock }} in stock · {{ 'Visible' if prize.visible else 'Hidden' }}</span> {{ placeholder(prize) }}</div></div>
+<form method="post" action="{{ url_for('admin_change',action='prize-cost') }}" class="catalog-price" data-confirm="Are you sure you want to change the token cost for {{ prize.name }}?">{{ guard() }}
+<input type="hidden" name="id" value="{{ prize.id }}">
+<label>Token cost<input aria-label="{{ prize.name }} token cost" type="number" name="cost" value="{{ prize.cost_tokens }}" min="1" max="1000000000" required></label><button class="secondary">Save cost</button>
+</form>
+<details class="catalog-details"><summary>Edit details<span class="sr-only"> for {{ prize.name }}</span></summary>{{ prize_form(prize) }}</details>
+</article>
+{% endfor %}
+</div>
+</section>
+<div class="split admin-section" id="event">
+<section><h2>Event settings</h2>
+<form method="post" action="{{ url_for('admin_change',action='settings') }}" class="stack">{{ guard() }}
+<label>Current event day<select name="day">{% for day in ['tuesday','friday'] %}<option value="{{ day }}" {% if day==g.settings.current_event_day %}selected{% endif %}>{{ day|title }}</option>{% endfor %}</select></label>
+<label>Return bonus tokens<input name="bonus" type="number" min="0" value="{{ g.settings.return_bonus_tokens }}" required></label>
+<label>USB backup folder (optional)<input name="usb" value="{{ g.settings.usb_folder or '' }}" placeholder="/media/your-name/EVENT"></label>
+<button>Save settings</button>
+</form></section>
+<section><h2>Backup and export</h2>
+<p>Last backup · {{ g.settings.last_backup or 'None yet' }}</p>
+{% if g.settings.backup_error %}<p class="notice error" role="alert">{{ g.settings.backup_error }}</p>{% endif %}
+<form method="post" action="{{ url_for('backup_now') }}">{{ guard() }}<button>Back up now</button></form>
+<ul class="plain">{% for table in ['players','payments','token_ledger','matches','redemptions'] %}<li><a href="{{ url_for('export',table=table) }}">{{ 'Prize claims' if table=='redemptions' else table|replace('_',' ')|title }} CSV</a></li>{% endfor %}</ul>
+</section></div>
+<div class="split admin-section" id="tools">
+<section><h2>Generate cards</h2>
+<form method="post" action="{{ url_for('admin_change',action='cards') }}" class="line">{{ guard() }}
+<label>Batch size<input type="number" name="count" min="1" max="1000" value="150" required></label><button>Generate PDF</button></form>
+<ul class="plain">{% for batch in batches %}<li><a href="{{ url_for('batch_pdf',batch=batch.batch) }}">{{ batch.count }} cards · {{ batch.batch }} · PDF</a></li>{% endfor %}</ul></section>
+<section><h2>Adjust tokens</h2><form method="post" action="{{ url_for('admin_change',action='adjust') }}" class="stack" data-confirm="Apply this token adjustment?">{{ guard() }}
+{{ scan() }}<label>Signed token change<input type="number" name="delta" required></label>
+<label>Reason<input name="reason" required maxlength="120"></label>
+<label class="check"><input type="checkbox" name="override">Allow a negative balance and log the override</label>
+<button>Apply adjustment</button></form></section></div>
+{% endblock %}

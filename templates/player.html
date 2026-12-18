@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import guard,scan with context %}
+{% block title %}{{ player.name }}{% endblock %}
+{% block body %}
+<div class="section-heading"><div><h1>{{ player.name }}</h1><p class="muted">Player #{{ player.id }}</p></div><div class="balance">{{ balance }} <span>tokens</span></div></div>
+<div class="actions">
+<a class="button" href="{{ url_for('new_match',player=player.id) }}">New match</a>
+<a class="button secondary" href="{{ url_for('rentals',player=player.id) }}">Record rental</a>
+<a class="button secondary" href="{{ url_for('shop',player=player.id) }}">Open shop</a>
+{% if eligible %}<form method="post" action="{{ url_for('player_change',player_id=player.id,action='bonus') }}">{{ guard() }}<button>Check in for Friday · +{{ g.settings.return_bonus_tokens }} tokens</button></form>{% endif %}</div>
+<div class="split">
+<section><h2>Cards</h2><ul class="plain">{% for card in cards %}<li><code>{{ card.code }}</code> · {{ card.status|title }}</li>{% endfor %}</ul>
+<details><summary>Replace lost card</summary><form method="post" action="{{ url_for('player_change',player_id=player.id,action='replace') }}" class="stack" data-confirm="Disable the current card and activate the new one?">{{ guard() }}{{ scan(label='Unused replacement code') }}<button>Replace card</button></form></details>
+</section>
+<section><details><summary>Edit player name</summary><form method="post" action="{{ url_for('player_change',player_id=player.id,action='edit') }}" class="stack">{{ guard() }}
+<label>Name<input name="name" value="{{ player.name }}" required maxlength="120"></label>
+<button>Save name</button>
+</form></details></section></div>
+<h2>Token ledger</h2>
+{% if entries %}<div class="table-wrap"><table><thead><tr><th>Day</th><th>Type</th><th>Tokens</th><th>Reason</th><th>Time (UTC)</th></tr></thead><tbody>
+{% for row in entries %}<tr><td>{{ row.event_day|title }}</td><td>{{ 'Prize claim' if row.kind=='redeem' else row.kind|title }}</td><td>{{ '%+d'|format(row.delta) }}</td><td>{{ row.reason }}</td><td>{{ row.created_at }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">No token activity yet.</p>{% endif %}
+<h2>Payments</h2>
+{% if payments %}<div class="table-wrap"><table><thead><tr><th>Day</th><th>Reference</th><th>PKR</th><th>Method</th><th>Time (UTC)</th></tr></thead><tbody>
+{% for row in payments %}<tr><td>{{ row.event_day|title }}</td><td>{% if row.match_id %}<a href="{{ url_for('match',match_id=row.match_id) }}">Match #{{ row.match_id }}</a>{% else %}Rental #{{ row.rental_id }}{% endif %}</td><td>{{ row.amount_pkr }}</td><td>{{ row.method|title }}</td><td>{{ row.created_at }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">No payments yet.</p>{% endif %}
+<h2>Matches</h2>
+<ul class="plain">{% for match in matches %}<li><a href="{{ url_for('match',match_id=match.id) }}">{{ match.name }} #{{ match.id }}</a> · {{ match.event_day|title }} · {{ match.status|title }}{% if match.status=='completed' %} · {{ 'Winner' if match.is_winner else match.outcome|title }}{% endif %}</li>{% else %}<li>No matches yet.</li>{% endfor %}</ul>
+<h2>Prize claims</h2><ul class="plain">{% for row in redemptions %}<li>{{ row.name }} · {{ row.cost_snapshot }} tokens · {{ row.status|title }} · {{ row.created_at }} UTC</li>{% else %}<li>No prizes claimed yet.</li>{% endfor %}</ul>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import scan with context %}
+{% block title %}Home{% endblock %}
+{% block body %}
+<section class="home-lead"><div><h1>Match control</h1><p>Scan a player’s card to open their record.</p>
+<form action="{{ url_for('players') }}" class="line">{{ scan() }}<button>Find player</button></form></div></section>
+<div class="section-heading"><h2>Open matches <span class="count">{{ opened|length }}</span></h2><a class="button" href="{{ url_for('new_match') }}">Start a match</a></div>
+{% if opened %}<div class="table-wrap"><table><thead><tr><th>Game</th><th>Players</th><th>Mode</th><th>Event day</th><th></th></tr></thead><tbody>
+{% for match in opened %}<tr><td>{{ match.name }} <span class="muted">#{{ match.id }}</span></td><td>{{ match.names }}</td><td>{{ 'PvP' if match.mode=='pvp' else 'House' }}</td><td>{{ match.event_day|title }}</td><td><a class="button secondary" href="{{ url_for('match',match_id=match.id) }}">Record result</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">No open matches.</p>{% endif %}
+{% endblock %}

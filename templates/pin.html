@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Admin PIN{% endblock %}
+{% block body %}
+<div class="narrow"><h1>{{ 'Set your Admin PIN' if first else 'Unlock Admin' }}</h1>
+{% if first %}<p>Use 4 to 12 digits. You’ll need this PIN to change settings, adjust tokens, and export data.</p>{% endif %}
+<form method="post" class="stack">
+<input type="hidden" name="csrf" value="{{ session.csrf }}">
+<label>PIN<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,12}" required autofocus autocomplete="{{ 'new-password' if first else 'current-password' }}"></label>
+{% if first %}<label>Repeat PIN<input type="password" name="confirm" inputmode="numeric" pattern="[0-9]{4,12}" required autocomplete="new-password"></label>{% endif %}
+<button>{{ 'Set PIN and continue' if first else 'Unlock' }}</button>
+</form></div>
+{% endblock %}

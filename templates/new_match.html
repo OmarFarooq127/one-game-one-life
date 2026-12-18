@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import guard,scan,method,game_icon,placeholder with context %}
+{% macro player_row(row) %}
+<div class="player-row">
+<div class="player-heading"><h3><span class="player-slot">Player</span><span class="player-name" aria-live="polite">{{ row.name }}</span></h3><button type="button" class="secondary" data-remove-player>Remove</button></div>
+{{ scan(name='player_code',value=row.code,required=false,label='Player card') }}
+<div class="player-payment">
+<label>Paid (PKR)<input type="number" name="amount" min="0" max="1000000000" value="{{ row.amount }}" placeholder="Game fee"></label>
+<label>Method{{ method(row.method) }}</label>
+</div>
+<p class="player-message" role="status" hidden></p>
+</div>
+{% endmacro %}
+{% block title %}New match{% endblock %}
+{% block body %}
+<h1>New match</h1>
+{% if games %}
+<form method="post" id="match-form" class="stack">{{ guard() }}
+<fieldset class="game-picker" id="game-picker">
+<legend>Choose a game</legend>
+<div class="game-grid">
+{% for game in games %}
+<label class="game-option">
+<input type="radio" name="game" value="{{ game.id }}" data-fee="{{ game.fee_pkr }}" data-reward="{{ game.reward_tokens }}" data-min="{{ game.min_players }}" data-max="{{ game.max_players }}" data-pvp="{{ game.allow_pvp }}" data-house="{{ game.allow_house }}" {% if chosen==game.id %}checked{% endif %} required>
+<span class="game-tile">
+{{ game_icon(game.icon) }}
+<span class="game-title">{{ game.name }}</span>
+<span class="game-price">PKR {{ game.fee_pkr }} per player</span>
+<span class="game-reward">{{ game.reward_tokens }} {{ 'token' if game.reward_tokens == 1 else 'tokens' }} per winner</span>
+{{ placeholder(game) }}
+</span>
+</label>
+{% endfor %}
+</div>
+</fieldset>
+<div class="stack" id="match-details">
+<div class="match-options">
+<label for="mode">Match mode</label>
+<select name="mode" id="mode"><option value="pvp" {% if mode=='pvp' %}selected{% endif %}>PvP</option><option value="house" {% if mode=='house' %}selected{% endif %}>Versus house</option></select>
+<p class="muted" id="match-limits" aria-live="polite"></p>
+</div>
+<div class="section-heading roster-heading"><h2>Players and payments</h2><span class="muted" id="roster-count" aria-live="polite"></span></div>
+<div class="line"><label>Find by name or card code<input id="roster-search" type="search" autocomplete="off"></label><button id="find-roster" type="button" class="secondary">Find player</button><button id="add-player" type="button" class="secondary">Add player slot</button></div>
+<div id="roster-results" aria-live="polite"></div>
+<div id="player-rows" class="player-grid">
+{% for row in rows %}{{ player_row(row) }}{% else %}{% for index in range(2) %}{{ player_row(dict(code='',amount='',method='cash',name='')) }}{% endfor %}{% endfor %}
+</div>
+<template id="player-row-template">{{ player_row(dict(code='',amount='',method='cash',name='')) }}</template>
+<div><button>Confirm payments and start</button></div>
+</div>
+</form>
+{% else %}<p class="empty">No visible match games. Enable a game in Admin.</p>{% endif %}
+{% endblock %}

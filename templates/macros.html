@@ -1,0 +1,40 @@
+{% macro guard() %}<input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="nonce" value="{{ nonce() }}">{% endmacro %}
+{% macro scan(name="code", value="", required=true, label="Card code", autofocus=false) %}
+<label>{{ label }}<span class="scan-field"><input name="{{ name }}" value="{{ value }}" placeholder="OGOL-7K3F" autocomplete="off" spellcheck="false" {% if required %}required{% endif %} {% if autofocus %}autofocus{% endif %} data-card><button type="button" class="secondary scanner" data-scan>Camera</button></span></label>
+{% endmacro %}
+{% macro method(value="cash") %}<select name="method"><option value="cash" {% if value=='cash' %}selected{% endif %}>Cash</option><option value="transfer" {% if value=='transfer' %}selected{% endif %}>Transfer</option></select>{% endmacro %}
+{% macro placeholder(row) %}{% if row.placeholder %}<span class="placeholder">PLACEHOLDER</span>{% endif %}{% endmacro %}
+{% macro bonus_prompt(id) %}
+<div class="notice">Friday return bonus available. <a href="{{ url_for('player',player_id=id) }}">Open player to check in</a></div>
+{% endmacro %}
+{% macro game_icon(icon) %}
+<svg class="game-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if icon == 'cards' %}<rect x="8" y="5" width="12" height="16" rx="2"/><path d="m6 17-2-.5a2 2 0 0 1-1.4-2.4l2.8-10A2 2 0 0 1 7.8 2.7l7 2M14 9l3 4-3 4-3-4z"/>
+{% elif icon == 'dice' %}<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01m8 0h.01m-4 4h.01m-4 4h.01m8 0h.01" stroke-width="2.8"/>
+{% elif icon == 'bolt' %}<path d="M13 2 4 14h7l-1 8 10-13h-7l1-7z"/>
+{% elif icon == 'mountain' %}<path d="m2 20 7-13 4 7 3-5 6 11H2Zm5-9 2 2 2-2"/>
+{% elif icon == 'quiz' %}<path d="M20 11a8 8 0 1 0-13 6.3L6 21l4-2.3A8 8 0 0 0 20 11Z"/><path d="M10 9a2 2 0 1 1 3 1.7c-.7.4-1 .8-1 1.8m0 2.5h.01"/>
+{% elif icon == 'ludo' %}<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M10 3v7H3m11-7v7h7M3 14h7v7m4 0v-7h7"/><path d="m12 9 3 3-3 3-3-3zM6.5 6.5h.01m11 0h.01m-11 11h.01m11 0h.01" />
+{% elif icon == 'rental' %}<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6m-3 0v3m6 1 2-2"/>
+{% elif icon == 'grid' %}<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18m6-18v18"/>
+{% else %}<path d="M7.5 7h9c2.3 0 3.6 1.6 4 3.5l1 5a2.2 2.2 0 0 1-3.7 2l-2.2-2.3H8.4l-2.2 2.3a2.2 2.2 0 0 1-3.7-2l1-5C4 8.6 5.2 7 7.5 7ZM8 9.5v4m-2-2h4m5.5.5h.01m2-2h.01"/>
+{% endif %}
+</svg>
+{% endmacro %}
+
+{% macro prize_icon(prize) %}
+{% set name = prize.name|lower|trim %}
+<svg class="prize-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if name == 'small' %}
+<rect x="5" y="9" width="14" height="11" rx="2"/><path d="M5 12h14m-7-3v11m0-11H9.2a1.8 1.8 0 1 1 1.5-2.7L12 9Zm0 0h2.8a1.8 1.8 0 1 0-1.5-2.7L12 9Z"/>
+{% elif name == 'medium' %}
+<path d="M3 8h18v5H3zm2 5h14v8H5zm7-5v13m0-13H8.7A2.2 2.2 0 1 1 10.6 4L12 8Zm0 0h3.3A2.2 2.2 0 1 0 13.4 4L12 8Z"/>
+{% elif name == 'large' %}
+<path d="M8 3h8v6a4 4 0 0 1-8 0V3Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v5m-4 3v-1a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1H8Z"/>
+{% elif prize.available_day == 'friday' or name == 'friday special' %}
+<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>
+{% else %}
+<rect x="4" y="7" width="16" height="14" rx="2"/><path d="M4 11h16m-8-4v14m0-14H9.4a1.7 1.7 0 1 1 1.5-2.6L12 7Zm0 0h2.6a1.7 1.7 0 1 0-1.5-2.6L12 7Z"/>
+{% endif %}
+</svg>
+{% endmacro %}

@@ -1,0 +1,6 @@
+.venv/
+.venv-windows/
+__pycache__/
+data/
+output/
+windows/

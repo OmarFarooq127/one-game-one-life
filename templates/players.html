@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import scan with context %}
+{% block title %}Find players{% endblock %}
+{% block body %}
+<h1>Find players</h1>
+<div class="split">
+<form class="line"><label>Name or card code<input name="q" value="{{ term }}" required autofocus></label><button>Search</button></form>
+<form class="line">{{ scan() }}<button>Find card</button></form>
+</div>
+{% if found %}<div class="table-wrap"><table><thead><tr><th>Name</th><th>Card</th></tr></thead><tbody>
+{% for player in found %}<tr><td><a href="{{ url_for('player',player_id=player.id) }}">{{ player.name }}</a></td><td><code>{{ player.code or '—' }}</code></td></tr>{% endfor %}
+</tbody></table></div>{% elif term %}<p class="empty">No players match that search.</p>{% endif %}
+{% endblock %}

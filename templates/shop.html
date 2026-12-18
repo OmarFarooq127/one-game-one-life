@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import guard,scan,placeholder,bonus_prompt,prize_icon with context %}
+{% block title %}Prize shop{% endblock %}
+{% block body %}
+<h1>Prize shop</h1>
+<form class="line">{{ scan() }}<button>Find player</button></form>
+{% if player %}
+<div class="section-heading"><h2><a href="{{ url_for('player',player_id=player.id) }}">{{ player.name }}</a></h2><div class="balance">{{ balance }} <span>tokens</span></div></div>
+{% if eligible %}{{ bonus_prompt(player.id) }}{% endif %}
+{% endif %}
+{% if prizes %}
+{% if not player %}<p class="muted shop-tip">Scan a player’s card to trade their tokens for a prize.</p>{% endif %}
+<ul class="prize-grid" aria-label="Prizes">
+{% for prize in prizes %}
+{% set locked=prize.available_day not in ('any',g.settings.current_event_day) %}
+<li class="prize-tile">
+<div class="prize-tile-heading">{{ prize_icon(prize) }}<h2>{{ prize.name }}</h2></div>
+<div class="prize-tile-meta"><strong>{{ prize.cost_tokens }} {{ 'token' if prize.cost_tokens == 1 else 'tokens' }}</strong><span class="muted">{{ prize.stock }} in stock</span></div>
+{{ placeholder(prize) }}
+{% if locked %}<p class="prize-state">Available {{ prize.available_day|title }}</p>
+{% elif not prize.stock %}<p class="prize-state">Out of stock</p>
+{% elif player and balance<prize.cost_tokens %}<p class="prize-state">Not enough tokens</p>
+{% elif player %}
+<form method="post" data-confirm="Give {{ prize.name }} to {{ player.name }} for {{ prize.cost_tokens }} tokens?">{{ guard() }}
+<input type="hidden" name="player" value="{{ player.id }}"><input type="hidden" name="prize" value="{{ prize.id }}">
+<button aria-label="Give prize: {{ prize.name }}">Give prize</button></form>
+{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% else %}<p class="empty">No visible prizes.</p>{% endif %}
+{% endblock %}

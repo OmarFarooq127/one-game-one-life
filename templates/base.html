@@ -1,0 +1,39 @@
+{% from 'macros.html' import game_icon %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}One Game, One Life{% endblock %} · OGOL</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+<script defer src="{{ url_for('static',filename='jsQR.js') }}"></script>
+<script defer src="{{ url_for('static',filename='app.js') }}"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<div class="shell bar"><a class="wordmark" href="{{ url_for('home') }}">ONE GAME<span> / </span>ONE LIFE</a><span class="day">{{ g.settings.current_event_day|title }}</span></div>
+{% if g.settings.admin_pin_hash %}
+<nav class="shell task-nav" aria-label="Main">
+<div class="task-nav-primary">
+{% for endpoint,label in [('home','Open matches'),('register','Register'),('new_match','New match'),('rentals','Rentals'),('shop','Shop')] %}
+<a href="{{ url_for(endpoint) }}" {% if endpoint=='home' %}class="nav-open-matches"{% endif %} {% if request.endpoint==endpoint or (endpoint=='new_match' and request.endpoint=='match') %}aria-current="page"{% endif %}>{% if endpoint=='rentals' %}{{ game_icon('rental') }}{% endif %}{{ label }}</a>
+{% endfor %}
+</div><div class="task-nav-secondary">
+{% for endpoint,label in [('players','Players'),('history','History'),('reports','Reports'),('admin','Admin')] %}
+<a href="{{ url_for(endpoint) }}" {% if request.endpoint==endpoint or (endpoint=='players' and request.endpoint=='player') %}aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}
+</div>
+</nav>
+{% endif %}
+</header>
+<main class="shell" id="main">
+{% for category,message in get_flashed_messages(with_categories=true) %}<div class="notice flash {{ category }}" role="{{ 'alert' if category=='error' else 'status' }}">{{ message }}</div>{% endfor %}
+{% block body %}{% endblock %}
+</main>
+<dialog id="camera-dialog" aria-labelledby="camera-title">
+<h2 id="camera-title">Scan card</h2><video autoplay muted playsinline></video><p role="status" id="camera-status"></p>
+<form method="dialog"><button class="secondary">Close camera</button></form>
+</dialog>
+</body>
+</html>
